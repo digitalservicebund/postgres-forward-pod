@@ -1,0 +1,39 @@
+name: DevGuard Scan
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  secret-scanning:
+    uses: l3montree-dev/devguard-ci-components/.github/workflows/secret-scanning.yml@0afeae23b8443e4495b88cd0a25723dc469003d4 # v1.18.0
+    with:
+      devguard-api-url: ${{ vars.DEVGUARD_API_URL }}
+      devguard-web-ui: ${{ vars.DEVGUARD_WEB_UI }}
+      devguard-asset-name: digitalservice/projects/platform/assets/postgres-forward-pod
+    secrets:
+      devguard-token: ${{ secrets.DEVGUARD_TOKEN }}
+
+  iac:
+    uses: l3montree-dev/devguard-ci-components/.github/workflows/iac.yml@0afeae23b8443e4495b88cd0a25723dc469003d4 # v1.18.0
+    with:
+      devguard-api-url: ${{ vars.DEVGUARD_API_URL }}
+      devguard-web-ui: ${{ vars.DEVGUARD_WEB_UI }}
+      devguard-asset-name: digitalservice/projects/platform/assets/postgres-forward-pod
+    secrets:
+      devguard-token: ${{ secrets.DEVGUARD_TOKEN }}
+
+  sast:
+    uses: l3montree-dev/devguard-ci-components/.github/workflows/static-application-security-testing.yml@0afeae23b8443e4495b88cd0a25723dc469003d4 # v1.18.0
+    with:
+      devguard-api-url: ${{ vars.DEVGUARD_API_URL }}
+      devguard-web-ui: ${{ vars.DEVGUARD_WEB_UI }}
+      devguard-asset-name: digitalservice/projects/platform/assets/postgres-forward-pod
+    secrets:
+      devguard-token: ${{ secrets.DEVGUARD_TOKEN }}

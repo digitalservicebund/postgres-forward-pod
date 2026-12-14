@@ -1,11 +1,2 @@
-*
-!.env.template
-!db-forward.sh
-!LICENSE
-!manifest.yaml
-!README.md
-!lefthook.yml
-!.talismanrc
-!access-db.sh
-!.github/dependabot.yml
-!CODEOWNERS
+dist
+.idea
