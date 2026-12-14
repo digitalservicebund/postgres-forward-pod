@@ -1,3 +1,4 @@
+---
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -19,6 +20,7 @@ data:
     backend backend
         mode tcp
         server upstream $DATABASE_HOST:$DATABASE_PORT
+
 ---
 apiVersion: v1
 kind: Pod
@@ -28,7 +30,10 @@ metadata:
     run: postgres-forward-pod-$SUFFIX
   name: postgres-forward-pod-$SUFFIX
   namespace: $NAMESPACE
+  annotations:
+    checkov.io/skip1: CKV_K8S_11=CPU limits are intentionally not set to avoid throttling
 spec:
+  automountServiceAccountToken: false
   securityContext:
     runAsNonRoot: true
     seccompProfile:
@@ -39,7 +44,8 @@ spec:
         - -f
         - /usr/local/etc/haproxy/haproxy.cfg
         - -V
-      image: haproxy:3.4-alpine
+      image: haproxy:3.4-alpine@sha256:6e95fb84d945cac83ce618e2223dee6ce2fca126f87c20e5186cd131c773d642
+      imagePullPolicy: Always
       name: postgres-forward-pod
       resources:
         requests:
@@ -53,6 +59,11 @@ spec:
         initialDelaySeconds: 1
         periodSeconds: 2
         failureThreshold: 30
+      livenessProbe:
+        tcpSocket:
+          port: 5432
+        initialDelaySeconds: 5
+        periodSeconds: 10
       volumeMounts:
         - mountPath: /usr/local/etc/haproxy/
           name: postgres-haproxy-port-forward
@@ -62,11 +73,29 @@ spec:
           drop:
             - ALL
         readOnlyRootFilesystem: true
-        runAsUser: 1000
-        runAsGroup: 1000
+        runAsUser: 10001
+        runAsGroup: 10001
   restartPolicy: Always
   volumes:
     - name: postgres-haproxy-port-forward
       configMap:
         name: postgres-haproxy-port-forward-$SUFFIX
-status: {}
+
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: postgres-forward-pod-$SUFFIX
+  namespace: $NAMESPACE
+spec:
+  podSelector:
+    matchLabels:
+      run: postgres-forward-pod-$SUFFIX
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress: []
+  egress:
+    - ports:
+        - protocol: TCP
+          port: $DATABASE_PORT
