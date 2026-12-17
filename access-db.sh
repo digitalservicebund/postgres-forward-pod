@@ -98,7 +98,8 @@ trap cleanup EXIT INT TERM
 
 case "$(echo "$MODE" | tr '[:upper:]' '[:lower:]')" in
 psql)
-    sleep 1 # seems to need a delay here or we get connection refused
+    # db-forward.sh starts the port forwarding in the background: wait up to 30s for the database to answer
+    for _ in $(seq 1 60); do pg_isready -q -h localhost -p "$DATABASE_LOCAL_PORT" && break; sleep 0.5; done
     PGPASSWORD=$PGPASSWORD psql -h localhost -p $DATABASE_LOCAL_PORT -U "$PGUSER" -d $DATABASE_NAME
     ;;
 bg)
